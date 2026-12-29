@@ -23,6 +23,9 @@ type anthropicRequest struct {
 	Temperature   *float64           `json:"temperature"`
 	TopP          *float64           `json:"top_p"`
 	StopSequences []string           `json:"stop_sequences"`
+	OutputConfig  struct {
+		Effort string `json:"effort"`
+	} `json:"output_config"`
 }
 
 // anthropicMessage 是 Anthropic 原生消息（content 可为字符串或 block 数组）。
@@ -70,6 +73,7 @@ func AnthropicMessages(c *gin.Context) {
 	prompt.RawRequest = raw
 	prompt.APIKey = middleware.CurrentAPIKey(c)
 	prompt.MaxTokens, prompt.Temperature, prompt.TopP, prompt.Stop = req.MaxTokens, req.Temperature, req.TopP, req.StopSequences
+	prompt.Effort = normalizeEffort(req.OutputConfig.Effort)
 	if len(tools) > 0 {
 		if req.Stream {
 			anthropicToolStream(c, model, prompt)

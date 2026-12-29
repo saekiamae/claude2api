@@ -25,12 +25,12 @@ func TestModelsFromCapturedFreeAccount(t *testing.T) {
 	if models := PublicAccountView(stored).Models; len(models) != 5 {
 		t.Fatalf("Free 套餐可用模型数量 = %d，期望 5", len(models))
 	}
-	for _, model := range []string{"claude-sonnet-5-5", "claude-sonnet-4-6-thinking", "claude-haiku-5-5", "claude-haiku-4-5-20251001-thinking"} {
+	for _, model := range []string{"claude-sonnet-5-5", "claude-sonnet-4-6-thinking", "claude-sonnet-4-6-low", "claude-sonnet-4-6-medium", "claude-sonnet-4-6-high", "claude-sonnet-4-6-xhigh", "claude-sonnet-4-6-max", "claude-haiku-5-5", "claude-haiku-4-5-20251001-thinking", "claude-haiku-4-5-20251001-high"} {
 		if !AccountSupportsModel(stored, model) {
 			t.Errorf("遗漏可用模型 %s", model)
 		}
 	}
-	for _, model := range []string{"claude-fable-5-1", "claude-fable-5-1-thinking", "claude-opus-5-5", "claude-opus-5-5-thinking", "claude-opus-4-5-20251101", "claude-3-opus-20240229", "claude-3-opus-20240229-thinking", "unknown"} {
+	for _, model := range []string{"claude-fable-5-1", "claude-fable-5-1-thinking", "claude-fable-5-1-high", "claude-opus-5-5", "claude-opus-5-5-thinking", "claude-opus-5-5-max", "claude-opus-4-5-20251101", "claude-3-opus-20240229", "claude-3-opus-20240229-thinking", "claude-3-opus-20240229-low", "unknown"} {
 		if AccountSupportsModel(stored, model) {
 			t.Errorf("错误开放模型 %s", model)
 		}

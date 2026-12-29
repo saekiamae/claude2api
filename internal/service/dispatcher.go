@@ -120,8 +120,11 @@ func (Dispatcher) Complete(reqModel string, prompt Prompt, onText func(string)) 
 			lease.ready = true
 		}
 
-		think := strings.HasSuffix(reqModel, "-thinking")
-		model := strings.TrimSuffix(reqModel, "-thinking")
+		model, modelEffort := SplitModelEffort(reqModel)
+		if prompt.Effort == "" {
+			prompt.Effort = modelEffort
+		}
+		think := prompt.Effort != "" || modelSupportsThinking(acct, model)
 
 		if acct.OrgUUID == "" {
 			info, err := client.GetUserInfo()

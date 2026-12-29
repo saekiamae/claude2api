@@ -350,17 +350,12 @@ func (claudeAI *ClaudeAI) SendMessage(email, convID, model string, prompt Prompt
 		"rendering_mode":      "messages",
 		"timezone":            "America/Los_Angeles",
 	}
-	// Claude.ai 网页端 completion 接口不接受 max_tokens 字段，
-	// 即使 API 兼容层收到该参数也不能转发，否则上游会返回
-	// "max_tokens: Extra inputs are not permitted"。
-	if prompt.Temperature != nil {
-		body["temperature"] = *prompt.Temperature
-	}
-	if prompt.TopP != nil {
-		body["top_p"] = *prompt.TopP
-	}
-	if len(prompt.Stop) > 0 {
-		body["stop_sequences"] = prompt.Stop
+	// Claude.ai web completion endpoint rejects max_tokens, temperature, top_p,
+	// and stop_sequences with "Extra inputs are not permitted". Stop sequences
+	// and max_tokens are handled locally by adapter.outputFilter instead.
+	if prompt.Effort != "" {
+		body["thinking_mode"] = "auto"
+		body["effort"] = prompt.Effort
 	}
 	if len(attachments) > 0 {
 		body["attachments"] = attachments

@@ -53,6 +53,16 @@ func modelOrDefault(model string) string {
 	return model
 }
 
+func normalizeEffort(effort string) string {
+	effort = strings.ToLower(strings.TrimSpace(effort))
+	for _, valid := range service.ThinkingEfforts {
+		if effort == valid {
+			return effort
+		}
+	}
+	return ""
+}
+
 func buildPrompt(messages []Message, images []string, tools []map[string]any, parallel bool, toolChoice json.RawMessage) (service.Prompt, error) {
 	var prompt service.Prompt
 	if len(tools) > 0 {

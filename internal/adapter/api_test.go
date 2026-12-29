@@ -166,3 +166,34 @@ func TestUpstreamStatus(t *testing.T) {
 		t.Fatalf("status=%d body=%s", w.Code, w.Body.String())
 	}
 }
+
+func TestEffortForwarding(t *testing.T) {
+	old := runner
+	var gotEffort string
+	runner = testRunner(func(_ string, prompt service.Prompt, emit func(string)) (service.CompletionResult, error) {
+		gotEffort = prompt.Effort
+		emit("ok")
+		return service.CompletionResult{StatusCode: http.StatusOK}, nil
+	})
+	t.Cleanup(func() { runner = old })
+
+	for _, tc := range []struct {
+		name, body, want string
+		handler          gin.HandlerFunc
+	}{
+		{"chat reasoning_effort", `{"model":"claude-sonnet-5-6","reasoning_effort":"xhigh","messages":[{"role":"user","content":"hi"}]}`, "xhigh", OpenAIChat},
+		{"responses reasoning.effort", `{"model":"claude-sonnet-5-6","reasoning":{"effort":"max"},"input":"hi"}`, "max", OpenAIResponses},
+		{"anthropic output_config.effort", `{"model":"claude-sonnet-5-6","output_config":{"effort":"low"},"messages":[{"role":"user","content":"hi"}]}`, "low", AnthropicMessages},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			gotEffort = ""
+			w := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(w)
+			c.Request = httptest.NewRequest(http.MethodPost, "/v1", strings.NewReader(tc.body))
+			tc.handler(c)
+			if w.Code != http.StatusOK || gotEffort != tc.want {
+				t.Fatalf("status=%d gotEffort=%q want=%q body=%s", w.Code, gotEffort, tc.want, w.Body.String())
+			}
+		})
+	}
+}

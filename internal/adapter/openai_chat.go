@@ -23,9 +23,13 @@ func ListModels(c *gin.Context) {
 			continue
 		}
 		for _, model := range service.AccountModels(&account) {
-			ids := []string{model.ID}
+			var ids []string
 			if model.Thinking {
-				ids = append(ids, model.ID+"-thinking")
+				for _, effort := range service.ThinkingEfforts {
+					ids = append(ids, model.ID+"-"+effort)
+				}
+			} else {
+				ids = []string{model.ID}
 			}
 			for _, id := range ids {
 				if !seen[id] {
@@ -53,6 +57,7 @@ type openAIChatRequest struct {
 	Temperature       *float64        `json:"temperature"`
 	TopP              *float64        `json:"top_p"`
 	Stop              json.RawMessage `json:"stop"`
+	ReasoningEffort   string          `json:"reasoning_effort"`
 }
 
 type openAIMessage struct {
@@ -152,6 +157,7 @@ func OpenAIChat(c *gin.Context) {
 	prompt.RawRequest = raw
 	prompt.APIKey = middleware.CurrentAPIKey(c)
 	prompt.MaxTokens, prompt.Temperature, prompt.TopP, prompt.Stop = req.MaxTokens, req.Temperature, req.TopP, parseStops(req.Stop)
+	prompt.Effort = normalizeEffort(req.ReasoningEffort)
 	if prompt.MaxTokens == 0 {
 		prompt.MaxTokens = req.MaxCompletion
 	}

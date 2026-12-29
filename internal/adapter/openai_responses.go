@@ -23,6 +23,9 @@ type responsesRequest struct {
 	MaxTokens    int             `json:"max_output_tokens"`
 	Temperature  *float64        `json:"temperature"`
 	TopP         *float64        `json:"top_p"`
+	Reasoning    struct {
+		Effort string `json:"effort"`
+	} `json:"reasoning"`
 }
 
 func OpenAIResponses(c *gin.Context) {
@@ -51,6 +54,7 @@ func OpenAIResponses(c *gin.Context) {
 	prompt.RawRequest = raw
 	prompt.APIKey = middleware.CurrentAPIKey(c)
 	prompt.MaxTokens, prompt.Temperature, prompt.TopP = req.MaxTokens, req.Temperature, req.TopP
+	prompt.Effort = normalizeEffort(req.Reasoning.Effort)
 	if len(tools) > 0 {
 		if req.Stream {
 			responsesToolStream(c, model, prompt)

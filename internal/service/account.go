@@ -132,10 +132,36 @@ func AccountModels(account *repository.Account) []repository.AccountModel {
 	return models
 }
 
-func AccountSupportsModel(account *repository.Account, model string) bool {
-	base := strings.TrimSuffix(model, "-thinking")
+// ThinkingEfforts lists supported thinking effort suffixes for thinking-capable models.
+var ThinkingEfforts = []string{"low", "medium", "high", "xhigh", "max"}
+
+// SplitModelEffort extracts a thinking effort suffix (or legacy -thinking) from a model ID.
+func SplitModelEffort(model string) (base string, effort string) {
+	for _, level := range ThinkingEfforts {
+		suffix := "-" + level
+		if strings.HasSuffix(model, suffix) {
+			return strings.TrimSuffix(model, suffix), level
+		}
+	}
+	if strings.HasSuffix(model, "-thinking") {
+		return strings.TrimSuffix(model, "-thinking"), "medium"
+	}
+	return model, ""
+}
+
+func modelSupportsThinking(account *repository.Account, baseModel string) bool {
 	for _, available := range AccountModels(account) {
-		if available.ID == base && (base == model || available.Thinking) {
+		if available.ID == baseModel {
+			return available.Thinking
+		}
+	}
+	return false
+}
+
+func AccountSupportsModel(account *repository.Account, model string) bool {
+	base, effort := SplitModelEffort(model)
+	for _, available := range AccountModels(account) {
+		if available.ID == base && (effort == "" || available.Thinking) {
 			return true
 		}
 	}
