@@ -338,11 +338,16 @@ func (claudeAI *ClaudeAI) SendMessage(email, convID, model string, prompt Prompt
 				"isDefault":  true,
 			},
 		},
-		"tools": []map[string]any{
-			{"type": "web_search_v0", "name": "web_search"},
-			{"type": "artifacts_v0", "name": "artifacts"},
-			{"type": "repl_v0", "name": "repl"},
-		},
+		"tools": func() []map[string]any {
+			if prompt.HasTools {
+				return []map[string]any{}
+			}
+			return []map[string]any{
+				{"type": "web_search_v0", "name": "web_search"},
+				{"type": "artifacts_v0", "name": "artifacts"},
+				{"type": "repl_v0", "name": "repl"},
+			}
+		}(),
 		"parent_message_uuid": "00000000-0000-4000-8000-000000000000",
 		"attachments":         []any{},
 		"files":               []any{},
@@ -427,12 +432,20 @@ func parseCompletionSSE(raw io.Reader, onText func(string)) error {
 		if !strings.HasPrefix(line, "data: ") {
 			continue
 		}
+		slog.Debug("[ClaudeAI] SSE", "line", line)
 		var ev SseEvent
 		if err := json.Unmarshal([]byte(line[6:]), &ev); err != nil {
 			continue
 		}
 		if ev.Type == "error" && ev.Error.Message != "" {
 			return fmt.Errorf("upstream: %s", ev.Error.Message)
+		}
+		if ev.Type == "message_delta" && ev.Delta.StopReason == "refusal" {
+			msg := strings.TrimSpace(ev.Delta.StopDetails.Explanation)
+			if msg == "" {
+				msg = "upstream model refused the request"
+			}
+			return fmt.Errorf("upstream refusal (%s): %s", ev.Delta.StopDetails.Category, msg)
 		}
 		switch ev.ContentBlock.Type {
 		case "tool_use":

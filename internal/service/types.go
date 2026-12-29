@@ -59,6 +59,12 @@ type SseEvent struct {
 		Text        string `json:"text"`
 		Thinking    string `json:"thinking"`
 		PartialJSON string `json:"partial_json"`
+		StopReason  string `json:"stop_reason"`
+		StopDetails struct {
+			Type        string `json:"type"`
+			Category    string `json:"category"`
+			Explanation string `json:"explanation"`
+		} `json:"stop_details"`
 	} `json:"delta"`
 	Error struct {
 		Message string `json:"message"`
@@ -71,12 +77,13 @@ type Prompt struct {
 	Images      []string
 	RawRequest  json.RawMessage
 	ForceInline bool
-	MaxTokens   int
-	Temperature *float64
-	TopP        *float64
-	Stop        []string
-	Effort      string
-	APIKey      *repository.APIKey
+	MaxTokens    int
+	Temperature  *float64
+	TopP         *float64
+	Stop         []string
+	Effort       string
+	HasTools     bool
+	APIKey       *repository.APIKey
 }
 
 type CompletionResult struct {

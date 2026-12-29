@@ -74,6 +74,7 @@ func buildPrompt(messages []Message, images []string, tools []map[string]any, pa
 			}
 		}
 		prompt = buildToolPrompt(cleaned, tools, parallel)
+		prompt.HasTools = true
 		prompt.Text += toolChoiceInstruction(toolChoice)
 	} else {
 		var text strings.Builder
